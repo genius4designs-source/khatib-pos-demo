@@ -98,7 +98,7 @@ function code128SVG(text, opts) {
 
 /* ---------------- store ---------------- */
 const KEY = 'khatib_pos_v1';
-const API = (location.protocol === 'http:' || location.protocol === 'https:') ? '/api/state' : null;
+const API = (location.port && location.port !== '80' && location.port !== '443') ? '/api/state' : null; /* المزامنة المحلية بس (serve.py) */
 const Store = {
   data: null,
   lastRaw: '',
