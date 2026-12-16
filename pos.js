@@ -77,7 +77,6 @@ function renderPos() {
       '<div><h1>نقطة البيع</h1><p>امسح الباركود أو اختار الصنف — ' + DB().products.length + ' صنف في الكتالوج</p></div>' +
       '<div class="actions">' +
         (lowCount ? '<span class="chip warn">' + icon('alert') + lowCount + ' أصناف تحت حد الطلب</span>' : '') +
-        '<span class="chip">' + icon('bag') + esc(branchName(UI.branch)) + '</span>' +
       '</div></div>' +
     '<div class="pos">' +
       '<section class="catalog">' +
@@ -189,8 +188,7 @@ function checkout() {
   renderCart();
   render();
   showReceipt(sale, true);
-  const lowNow = DB().products.filter((p) => prodQty(p) <= p.low);
-  if (lowNow.length) toast('تنبيه مخزون: ' + lowNow.length + ' صنف قرب يخلص', 'warn');
+  /* تنبيه المخزون ظاهر كشيب ثابت في رأس الشاشة — مفيش داعي لتوست مكرر */
   if (DB().settings.autoPrint) printSale(sale.id);
 }
 
