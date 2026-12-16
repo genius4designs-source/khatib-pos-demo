@@ -282,8 +282,12 @@ function renderSettings() {
           'البرنامج بيشتغل أوفلاين ويزامن أول ما النت يرجع.<br>' +
           '<span class="chip ok" style="margin-top:8px">' + icon('wifi') + 'الديمو ده شغال أوفلاين ١٠٠٪ — مفيش أي نت مطلوب</span>' +
         '</div><div class="sep"></div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn danger" data-act="reset-demo">' + icon('refresh') + 'تصفير بيانات الديمو</button>' +
-        '<button class="btn" data-act="export">' + icon('download') + 'تصدير البيانات</button></div>' +
+        '<div class="muted" style="font-size:12.5px;line-height:1.9">نسخة احتياطية واحدة فيها كل حاجة: الأصناف والمقاسات والأكواد والمبيعات والفواتير والإعدادات وصور الأصناف. الملف بينزل على الجهاز وبيرجع منه في أي وقت على أي جهاز.</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn gold" data-act="backup">' + icon('download') + 'نسخة احتياطية (كل حاجة)</button>' +
+        '<button class="btn" data-act="restore-pick">' + icon('refresh') + 'استرجاع من نسخة</button>' +
+        '<input id="restore-file" type="file" accept=".json,application/json" hidden>' +
+        '<button class="btn" data-act="export">' + icon('download') + 'تصدير فواتير CSV</button>' +
+        '<button class="btn danger" data-act="reset-demo">' + icon('refresh') + 'تصفير بيانات الديمو</button></div>' +
       '</div>' +
     '</div>';
 }
