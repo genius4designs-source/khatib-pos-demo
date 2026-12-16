@@ -115,7 +115,8 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
-  if (t.id === 'invBranch') { UI.invFilter.branch = t.value; render(); }
+  if (t.id === 'restore-file') { const f = t.files && t.files[0]; if (f) askRestore(f); t.value = ''; }
+  else if (t.id === 'invBranch') { UI.invFilter.branch = t.value; render(); }
   else if (t.id === 'invPay') { UI.invFilter.pay = t.value; render(); }
   else if (t.id === 'f-photo') {
     const f = t.files && t.files[0]; if (!f) return;
@@ -223,6 +224,9 @@ document.addEventListener('click', (e) => {
     case 'reset-demo': resetDemo(); break;
     case 'do-reset': Store.reset(); CART = []; closeModal(); UI.view = 'pos'; render(); toast('البيانات رجعت زي الأول'); break;
     case 'export': exportCSV(); break;
+    case 'backup': backupAll(); break;
+    case 'restore-pick': { const rf = $('#restore-file'); if (rf) rf.click(); break; }
+    case 'do-restore': doRestore(); break;
     case 'photo-clear': {
       UI.pendingPhoto = null;
       const pidp = t.dataset.id;
@@ -272,6 +276,62 @@ function exportCSV() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   toast('تم تصدير ' + (rows.length - 1) + ' فاتورة');
+}
+
+/* ---------- نسخة احتياطية كاملة (بيانات + صور) واسترجاع ---------- */
+function humanSize(bytes) {
+  if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' ميجا';
+  return Math.max(1, Math.round(bytes / 1024)) + ' كيلو';
+}
+async function backupAll() {
+  let photos = {};
+  try { photos = await PhotoStore.all(); } catch (e) { photos = {}; }
+  const payload = { app: 'khatib-pos', kind: 'full-backup', v: 1, exported_at: new Date().toISOString(), db: DB(), photos: photos };
+  const text = JSON.stringify(payload);
+  const blob = new Blob([text], { type: 'application/json' });
+  const d = new Date();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'khatib-backup-' + dayKey(d) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('النسخة نزلت (' + humanSize(blob.size) + '): ' + DB().products.length + ' صنف · ' + DB().sales.length + ' فاتورة · ' + Object.keys(photos).length + ' صورة', 'ok');
+}
+function askRestore(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    let p = null;
+    try { p = JSON.parse(String(r.result)); } catch (e) { p = null; }
+    if (!p || p.app !== 'khatib-pos' || !p.db || !Array.isArray(p.db.products) || !Array.isArray(p.db.sales) || !p.db.branches) {
+      toast('الملف ده مش نسخة احتياطية من النظام', 'bad'); return;
+    }
+    UI.pendingRestore = p;
+    const nPh = Object.keys(p.photos || {}).length;
+    const when = p.exported_at ? new Date(p.exported_at) : null;
+    openModal('<div class="modal-head"><h3>استرجاع نسخة احتياطية</h3><button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
+      '<div class="modal-body"><p>النسخة فيها <b>' + p.db.products.length + '</b> صنف و<b>' + p.db.sales.length + '</b> فاتورة و<b>' + nPh + '</b> صورة' +
+      (when ? ' — اتعملت ' + fmtDT(when) : '') + '.</p>' +
+      '<p class="muted" style="font-size:12.5px">الاسترجاع بيمسح اللي على الجهاز ده ويرجّع محتوى النسخة بالحرف. اعمل نسخة من الوضع الحالي الأول لو مش متأكد.</p></div>' +
+      '<div class="modal-foot"><button class="btn danger" data-act="do-restore">أيوه رجّع النسخة</button><button class="btn ghost" data-act="close-modal">إلغاء</button></div>', 'narrow');
+  };
+  r.readAsText(file);
+}
+async function doRestore() {
+  const p = UI.pendingRestore;
+  if (!p) return;
+  const photos = p.photos || {};
+  Store.data = p.db;
+  Store.save();
+  try {
+    await PhotoStore.clear();
+    for (const k of Object.keys(photos)) await PhotoStore.put(k, photos[k]);
+  } catch (e) {}
+  Object.keys(PHOTOS).forEach((k) => { delete PHOTOS[k]; });
+  Object.keys(photos).forEach((k) => { PHOTOS[k] = photos[k]; });
+  UI.pendingRestore = null;
+  CART = []; UI.discount = 0; UI.cash = 0;
+  closeModal(); UI.view = 'pos'; render();
+  toast('اترجعت النسخة: ' + p.db.products.length + ' صنف · ' + p.db.sales.length + ' فاتورة · ' + Object.keys(photos).length + ' صورة', 'ok');
 }
 
 /* ---------- boot ---------- */
